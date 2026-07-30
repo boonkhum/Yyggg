@@ -1,0 +1,94 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "Auto Buy Seeds Utility",
+   LoadingTitle = "Loading Shop Engine...",
+   LoadingSubtitle = "by Assistant",
+   ConfigurationSaving = { Enabled = false },
+   Discord = { Enabled = false },
+   KeySystem = false
+})
+
+local MainTab = Window:CreateTab("Seed Shop", 4483362458)
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local BuySeedRequest = ReplicatedStorage:WaitForChild("BuySeedRequest")
+
+-- ตัวแปรการทำงาน
+local SeedName = "Red Mushroom Seed"
+local SeedAmount = 50
+local AutoBuy = false
+local BuyDelay = 0.5
+
+-- ฟังก์ชันส่งคำสั่งซื้อเมล็ด
+local function BuySeeds(name, amount)
+    local args = {
+        name,
+        amount
+    }
+    BuySeedRequest:FireServer(unpack(args))
+end
+
+-- 1. ปุ่มกดซื้อ 1 ครั้ง
+MainTab:CreateButton({
+   Name = "Buy Seeds Once (กดซื้อ 1 ครั้ง)",
+   Callback = function()
+      BuySeeds(SeedName, SeedAmount)
+   end,
+})
+
+-- 2. สวิตช์ซื้ออัตโนมัติรัวๆ (Auto Buy Loop)
+MainTab:CreateToggle({
+   Name = "Auto Buy Loop (ซื้ออัตโนมัติตลอดเวลา)",
+   CurrentValue = false,
+   Flag = "AutoBuySeedToggle",
+   Callback = function(Value)
+      AutoBuy = Value
+      if AutoBuy then
+         task.spawn(function()
+            while AutoBuy do
+               BuySeeds(SeedName, SeedAmount)
+               task.wait(BuyDelay)
+            end
+         end)
+      end
+   end,
+})
+
+-- 3. ช่องกรอกชื่อเมล็ดพันธุ์ที่ต้องการซื้อ
+MainTab:CreateInput({
+   Name = "Seed Name (ชื่อเมล็ดพันธุ์)",
+   PlaceholderText = "เช่น Red Mushroom Seed, Wheat Seed",
+   RemoveTextOnFocus = false,
+   Callback = function(Text)
+      if Text ~= "" then
+         SeedName = Text
+      end
+   end,
+})
+
+-- 4. ปรับจำนวนเมล็ดที่ต้องการซื้อต่อครั้ง
+MainTab:CreateSlider({
+   Name = "Amount per Buy (จำนวนที่ซื้อต่อรอบ)",
+   Range = {1, 500},
+   Increment = 5,
+   Suffix = " ชิ้น",
+   CurrentValue = 50,
+   Flag = "SeedAmountSlider",
+   Callback = function(Value)
+      SeedAmount = Value
+   end,
+})
+
+-- 5. ปรับระยะเวลาหน่วงในการซื้ออัตโนมัติ
+MainTab:CreateSlider({
+   Name = "Buy Delay (ความไวในการซื้อซ้ำ)",
+   Range = {0.1, 2},
+   Increment = 0.1,
+   Suffix = "s",
+   CurrentValue = 0.5,
+   Flag = "BuyDelaySlider",
+   Callback = function(Value)
+      BuyDelay = Value
+   end,
+})
